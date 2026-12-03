@@ -1,24 +1,40 @@
 name: Remove PR preview
 
+# GitHub blocks pull_request_target in public repositories by default (since 2 December 2026),
+# so cleanup runs on pull_request. Same-repository PRs already receive the preview token in the
+# Website workflow, so this exposes nothing new; fork and Dependabot PRs are skipped below.
 on:
-  pull_request_target:
+  pull_request:
     types: [closed]
+  workflow_dispatch:
+    inputs:
+      pr_number:
+        description: PR number whose preview (pr-<number>) should be removed
+        required: true
+        type: string
 
 permissions:
   contents: read
 
 concurrency:
-  group: preview-${{ github.event.pull_request.number }}
+  group: preview-${{ github.event.pull_request.number || inputs.pr_number }}
   cancel-in-progress: false
 
 jobs:
   cleanup:
-    if: github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login != 'dependabot[bot]' && vars.PREVIEWS_ENABLED == 'true'
+    if: >-
+      vars.PREVIEWS_ENABLED == 'true' && (
+        github.event_name == 'workflow_dispatch' || (
+          github.event.pull_request.head.repo.full_name == github.repository &&
+          github.event.pull_request.user.login != 'dependabot[bot]' &&
+          github.actor != 'dependabot[bot]'
+        )
+      )
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment: preview
     steps:
-      # Only trusted default-branch code, never the PR head, runs with target-event credentials.
+      # Run the cleanup script from the default branch, not from the closed PR.
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           ref: ${{ github.event.repository.default_branch }}
@@ -28,7 +44,8 @@ jobs:
           node-version: '24'
       - name: Remove this PR's preview
         env:
-          PR_NUMBER: ${{ github.event.pull_request.number }}
+          # Validated as a positive integer by the script; never interpolated into the shell.
+          PR_NUMBER: ${{ github.event.pull_request.number || inputs.pr_number }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: node scripts/delete-preview.mjs

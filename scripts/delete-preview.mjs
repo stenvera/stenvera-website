@@ -1,4 +1,4 @@
-// Run only from the trusted default branch on PR closure.
+// Run from the default branch on PR closure or manual dispatch (see .github/workflows/preview-cleanup.yml).
 const { PR_NUMBER, CLOUDFLARE_ACCOUNT_ID: account, CLOUDFLARE_API_TOKEN: token } = process.env;
 if (!/^[1-9]\d*$/.test(PR_NUMBER || '')) throw new Error('Invalid PR number');
 if (!/^[a-f0-9]+$/i.test(account || '') || !token) throw new Error('Missing Cloudflare credentials');
