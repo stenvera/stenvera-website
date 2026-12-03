@@ -13,7 +13,8 @@ Bilingual personal website deployed with **Cloudflare Workers Static Assets** fr
 - Accessible NL/EN switch with remembered manual selection.
 - Device-aware light/dark themes with remembered manual selection.
 - Responsive layouts, portrait, projects, experience and contact sections.
-- SEO: canonical URLs, hreflang, sitemap, robots, Open Graph image and Person JSON-LD.
+- SEO: canonical URLs, hreflang, sitemap, robots, Open Graph image and JSON-LD (`WebSite` for the site name, `Organization` with logo, `Person`).
+- Search-result branding: `favicon.ico` (16/32/48 px), `favicon.svg` and a 96 px PNG favicon, which meets Google's multiple-of-48 px requirement, plus a 512 px `logo.png` for structured data.
 - Custom 404 page.
 
 Visitors entering at `/` are directed to Dutch or English using their browser's ordered language preferences (normally inherited from OS settings). The first supported language wins; English is the fallback. The NL/EN switch remembers an explicit choice in local storage and includes a `lang` query parameter so it also works when storage is unavailable. Direct `/en/` links stay English. Redirects preserve query parameters and section anchors. Detection runs in the browser; without JavaScript, `/` serves Dutch and `/en/` serves English.
@@ -110,11 +111,25 @@ After deployment verify:
 | Styling and responsive themes | `src/styles.css` |
 | Theme, language and navigation interactions | `src/app.js` |
 | Portrait | `src/mark-veenstra.webp` |
-| Logo, favicon, touch icon | `src/brand.svg`, `src/favicon.svg`, `src/apple-touch-icon.png` |
+| Logo, favicon, touch icon | `src/brand.svg`, `src/favicon.svg`, `src/apple-touch-icon.png`; raster copies `src/favicon.ico`, `src/favicon-96x96.png`, `src/logo.png` (see below) |
 | Social preview image | `src/og-image.png` |
 | Headers and crawler rules | `src/_headers`, `src/robots.txt` |
 | Deployment | `wrangler.jsonc`, `package.json` |
 | Build checks | `tests/check.mjs` |
 | Coding-agent guidance | `AGENTS.md` |
+
+### Regenerating raster icons
+
+The build uses only Node built-ins, so raster icons are committed rather than generated. After changing `src/favicon.svg` or `src/brand.svg`, regenerate them with `rsvg-convert` (librsvg) and ImageMagick:
+
+```sh
+tmp=$(mktemp -d)
+for s in 16 32 48; do rsvg-convert -w $s -h $s src/favicon.svg -o "$tmp/f$s.png"; done
+convert "$tmp/f16.png" "$tmp/f32.png" "$tmp/f48.png" src/favicon.ico
+rsvg-convert -w 96 -h 96 src/favicon.svg -o src/favicon-96x96.png
+rsvg-convert -w 512 -h 512 src/brand.svg -o src/logo.png
+```
+
+Google refreshes favicons and site names on its own schedule after recrawling the homepage. Requesting indexing of `https://stenvera.com/` in Search Console can speed this up; changes can still take days to weeks to appear.
 
 Keep both languages aligned when updating content. For visual or interaction changes, inspect both languages and themes at mobile and desktop sizes. Node tests do not verify layout, browser interactions or live deployment.

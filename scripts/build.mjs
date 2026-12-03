@@ -8,6 +8,15 @@ const LINKEDIN='https://nl.linkedin.com/in/mark-veenstra-b87b6a74/nl';
 const GITHUB_BRAND='https://github.com/Stenvera';
 const GITHUB_USER='https://github.com/mark-veenstra';
 const EMAIL='mark@stenvera.com';
+const SITE='https://stenvera.com/';
+// Favicons: Google Search needs a crawlable icon that is a multiple of 48px (or SVG); /favicon.ico covers crawlers that only probe the default path.
+const ICON_LINKS='<link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="icon" href="/favicon-96x96.png" type="image/png" sizes="96x96"><link rel="apple-touch-icon" href="/apple-touch-icon.png">';
+// WebSite gives Google the site name ("Stenvera" instead of the bare domain); Organization supplies the logo.
+const structuredData={'@context':'https://schema.org','@graph':[
+  {'@type':'WebSite','@id':`${SITE}#website`,url:SITE,name:'Stenvera',alternateName:'stenvera.com',publisher:{'@id':`${SITE}#organization`}},
+  {'@type':'Organization','@id':`${SITE}#organization`,name:'Stenvera',url:SITE,logo:{'@type':'ImageObject',url:`${SITE}logo.png`,width:512,height:512},sameAs:[GITHUB_BRAND]},
+  {'@type':'Person','@id':`${SITE}#person`,name:'Mark Veenstra',url:SITE,image:`${SITE}mark-veenstra.webp`,sameAs:[LINKEDIN,GITHUB_USER],knowsAbout:['Platform Engineering','Integration','Cloud','Azure','Kubernetes','AI','Automation']},
+]};
 const e=(s)=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;');
 const icon=(name,klass='')=>`<svg class="icon ${klass}" aria-hidden="true"><use href="#icon-${name}"></use></svg>`;
 
@@ -137,11 +146,11 @@ function makePage(d){
 <link rel="alternate" hreflang="x-default" href="https://stenvera.com/">
 <meta property="og:type" content="profile"><meta property="og:site_name" content="Stenvera"><meta property="og:locale" content="${d.ogLocale}"><meta property="og:title" content="${e(d.metaTitle)}"><meta property="og:description" content="${e(d.metaDescription)}"><meta property="og:image" content="https://stenvera.com/og-image.png"><meta property="og:url" content="https://stenvera.com${d.path}">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+${ICON_LINKS}
 <meta name="theme-color" content="#071525">
 <link rel="stylesheet" href="/styles.css"><link rel="preload" as="image" href="/mark-veenstra.webp">
 <script>try{const s=localStorage.getItem('stenvera-theme');const v=(s==='light'||s==='dark')?s:(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.dataset.theme=v;}catch(e){document.documentElement.dataset.theme=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'}</script>
-<script type="application/ld+json">${JSON.stringify({'@context':'https://schema.org','@type':'Person',name:'Mark Veenstra',url:'https://stenvera.com/',image:'https://stenvera.com/mark-veenstra.webp',sameAs:[LINKEDIN,GITHUB_USER,GITHUB_BRAND],knowsAbout:['Platform Engineering','Integration','Cloud','Azure','Kubernetes','AI','Automation']}).replaceAll('<','\\u003c')}</script>
+<script type="application/ld+json">${JSON.stringify(structuredData).replaceAll('<','\\u003c')}</script>
 <script src="/app.js" defer></script>
 </head><body>
 ${symbols()}
@@ -180,9 +189,9 @@ ${symbols()}
 }
 await rm(output,{recursive:true,force:true});
 await mkdir(join(output,'en'),{recursive:true});
-for(const f of ['styles.css','app.js','brand.svg','favicon.svg','landscape.svg','mark-veenstra.webp','apple-touch-icon.png','og-image.png','robots.txt','_headers']) await copyFile(join(source,f),join(output,f));
+for(const f of ['styles.css','app.js','brand.svg','favicon.svg','favicon.ico','favicon-96x96.png','logo.png','landscape.svg','mark-veenstra.webp','apple-touch-icon.png','og-image.png','robots.txt','_headers']) await copyFile(join(source,f),join(output,f));
 await writeFile(join(output,'index.html'),makePage(data.nl));
 await writeFile(join(output,'en','index.html'),makePage(data.en));
-await writeFile(join(output,'404.html'),`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Not found — Stenvera</title><link rel="stylesheet" href="/styles.css"></head><body><main class="not-found"><img src="/brand.svg" alt="Stenvera" width="80" height="80"><h1>404</h1><p>That page doesn't exist / Deze pagina bestaat niet.</p><a class="button primary" href="/">Go to homepage</a></main></body></html>`);
+await writeFile(join(output,'404.html'),`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Not found — Stenvera</title>${ICON_LINKS}<link rel="stylesheet" href="/styles.css"></head><body><main class="not-found"><img src="/brand.svg" alt="Stenvera" width="80" height="80"><h1>404</h1><p>That page doesn't exist / Deze pagina bestaat niet.</p><a class="button primary" href="/">Go to homepage</a></main></body></html>`);
 await writeFile(join(output,'sitemap.xml'),`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml"><url><loc>https://stenvera.com/</loc><xhtml:link rel="alternate" hreflang="nl" href="https://stenvera.com/"/><xhtml:link rel="alternate" hreflang="en" href="https://stenvera.com/en/"/></url><url><loc>https://stenvera.com/en/</loc><xhtml:link rel="alternate" hreflang="nl" href="https://stenvera.com/"/><xhtml:link rel="alternate" hreflang="en" href="https://stenvera.com/en/"/></url></urlset>`);
 console.log(`Built Stenvera: ${output} (NL + EN)`);

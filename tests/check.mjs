@@ -22,8 +22,30 @@ for(const html of [nl,en]){
 assert.ok(js.includes('prefers-color-scheme: dark'));
 assert.ok(js.includes('stenvera-theme'));
 assert.ok(css.includes('html[data-theme=dark]'));
-for(const file of ['styles.css','app.js','brand.svg','favicon.svg','mark-veenstra.webp','apple-touch-icon.png','og-image.png','robots.txt','sitemap.xml','404.html','_headers']) assert.ok(existsSync(join(dist,file)),`Missing file ${file}`);
+for(const file of ['styles.css','app.js','brand.svg','favicon.svg','favicon.ico','favicon-96x96.png','logo.png','mark-veenstra.webp','apple-touch-icon.png','og-image.png','robots.txt','sitemap.xml','404.html','_headers']) assert.ok(existsSync(join(dist,file)),`Missing file ${file}`);
 console.log('PASS: NL & EN content, contact & social links, OS-aware theme, build assets, SEO files');
+
+// Search-result branding: favicon Google can use, site name and logo structured data.
+const pngSize=(file)=>{const b=readFileSync(join(dist,file));assert.equal(b.toString('ascii',1,4),'PNG',`${file} is not a PNG`);return [b.readUInt32BE(16),b.readUInt32BE(20)];};
+const [iconW,iconH]=pngSize('favicon-96x96.png');
+assert.ok(iconW===iconH&&iconW%48===0,'favicon PNG must be square and a multiple of 48px for Google Search');
+const [logoW,logoH]=pngSize('logo.png');
+assert.ok(logoW>=112&&logoH>=112,'logo must be at least 112x112px for Google Search');
+const ico=readFileSync(join(dist,'favicon.ico'));
+assert.equal(ico.readUInt16LE(2),1,'favicon.ico is not an ICO file');
+assert.ok([...Array(ico.readUInt16LE(4)).keys()].some(i=>(ico[6+i*16]||256)===48),'favicon.ico must contain a 48x48 image');
+for(const html of [nl,en,readFileSync(join(dist,'404.html'),'utf8')]){
+ for(const ref of ['href="/favicon.ico"','href="/favicon.svg"','href="/favicon-96x96.png"']) assert.ok(html.includes(ref),`Missing icon link ${ref}`);
+}
+for(const html of [nl,en]){
+ const graph=JSON.parse(html.match(/<script type="application\/ld\+json">(.*?)<\/script>/s)[1])['@graph'];
+ const byType=(t)=>graph.find(node=>node['@type']===t);
+ assert.equal(byType('WebSite')?.name,'Stenvera');
+ assert.equal(byType('WebSite')?.url,'https://stenvera.com/');
+ assert.equal(byType('Organization')?.logo?.url,'https://stenvera.com/logo.png');
+ assert.equal(byType('Person')?.name,'Mark Veenstra');
+}
+console.log('PASS: search branding (favicons, logo, WebSite/Organization/Person JSON-LD)');
 
 // Execute the shipped browser script with controlled language/storage inputs.
 function visit({ url='https://stenvera.com/', languages=['nl-NL'], language='en-US', saved, blocked=false }={}) {
